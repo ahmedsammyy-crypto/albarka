@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>البركة | زيتون وزيت زيتون</title>
+<meta name="theme-color" content="#0b3a26">
+<meta name="description" content="نظام إدارة محل البركة">
+
+<!-- أيقونة الاختصار (الشاشة الرئيسية) = لوجو المحل -->
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="البركة">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+
+<!-- شاشة الدخول -->
+<section id="login" class="login" hidden>
+  <form id="loginForm" class="glass lcard" autocomplete="off">
+    <img src="icon-192.png" alt="البركة" class="llogo">
+    <h1>مرحباً بك في البركة</h1>
+    <p class="muted">اكتب كلمة المرور للدخول</p>
+    <input id="loginPw" class="in" type="password" inputmode="numeric" placeholder="كلمة المرور" autocomplete="current-password" required>
+    <label class="chk"><input id="loginRem" type="checkbox"> تذكرني على هذا الجهاز</label>
+    <div id="loginErr" class="err" hidden></div>
+    <button class="btn pri big" type="submit">دخول</button>
+    <small id="modeNote" class="muted"></small>
+  </form>
+</section>
+
+<!-- التطبيق -->
+<div id="app" hidden>
+  <div class="topwrap">
+    <div class="brand glass">
+      <img src="icon-192.png" alt="">
+      <div><b id="shopName">البركة</b><small id="clock"></small></div>
+    </div>
+    <nav class="nav glass" id="nav"></nav>
+    <div class="tools glass">
+      <span id="stat" class="chip2"></span>
+      <button id="lockchip" class="chip2" data-act="lockNow" title="قفل التعديل"></button>
+      <button class="ibtn" data-act="goSet" title="الإعدادات" id="gearBtn"></button>
+    </div>
+  </div>
+  <main id="main"></main>
+</div>
+
+<div id="toasts"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+</script>
+</body>
+</html>
