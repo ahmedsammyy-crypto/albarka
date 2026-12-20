@@ -320,11 +320,11 @@ function pgShop() {
     <div class="glass stat hl"><div class="k">${ic('chart')} صافي المبيعات</div><div class="v">${fmt(m.net)}<small>ج.م</small></div><div class="s">${m.n} فاتورة${m.ret ? ' • مرتجع ' + fmt(m.ret) : ''}</div></div>
     <div class="glass stat"><div class="k">${ic('up')} صافي الربح</div><div class="v" style="color:${m.profit < 0 ? 'var(--red)' : 'var(--ac)'}">${fmt(m.profit)}<small>ج.م</small></div><div class="s">مجمل الربح ${fmt(m.gp)} − مصاريف</div></div>
     <div class="glass stat"><div class="k">${ic('wallet')} المصاريف</div><div class="v">${fmt(m.exp)}<small>ج.م</small></div><div class="s">خلال الفترة</div></div>
-    <div class="glass stat"><div class="k">${ic('cash')} النقدية بالدرج</div><div class="v">${fmt(m.cash)}<small>ج.م</small></div><div class="s">مبيعات نقدية + تسديدات نقدية − مصاريف</div></div>
-    <div class="glass stat"><div class="k">${ic('cash')} الدفع الإلكتروني</div><div class="v">${fmt(m.elec)}<small>ج.م</small></div><div class="s">محافظ وإنستا باي (منفصل عن الدرج)</div></div>
+    <div class="glass stat"><div class="k">${ic('cash')} خزنة الدرج (نقدي)</div><div class="v">${fmt(m.cash)}<small>ج.م</small></div><div class="s">مبيعات نقدية + تسديدات نقدية − مصاريف</div></div>
+    <div class="glass stat"><div class="k">${ic('cash')} خزنة الإلكتروني</div><div class="v">${fmt(m.elec)}<small>ج.م</small></div><div class="s">محافظ وإنستا باي (منفصل عن الدرج)</div></div>
     <div class="glass stat warn"><div class="k">${ic('users')} مستحقات الأجل</div><div class="v">${fmt(debts)}<small>ج.م</small></div><div class="s">${S.customers.filter(c => c.balance > 0).length} عميل عليهم رصيد</div></div>
     <div class="glass stat"><div class="k">${ic('box')} قيمة المخزون</div><div class="v">${fmt(sv)}<small>ج.م</small></div><div class="s">${S.products.length} صنف بسعر التكلفة</div></div>
-    <div class="glass stat"><div class="k">${ic('receipt')} متوسط الفاتورة</div><div class="v">${fmt(m.n ? m.net / m.n : 0)}<small>ج.م</small></div><div class="s">${m.n} فاتورة</div></div>
+    <div class="glass stat hl"><div class="k">${ic('wallet')} إجمالي الخزنة</div><div class="v">${fmt(m.cash + m.elec)}<small>ج.م</small></div><div class="s">الدرج ${fmt(m.cash)} + إلكتروني ${fmt(m.elec)}</div></div>
   </div>
   <div class="grid2">
     <div class="glass card"><h3>${ic('chart')} مبيعات آخر 7 أيام</h3>
