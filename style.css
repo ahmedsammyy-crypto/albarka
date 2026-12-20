@@ -68,6 +68,7 @@ button.chip2{cursor:pointer}
 .badge.g{background:rgba(79,209,139,.25);color:#9af0c0}
 .badge.r{background:rgba(255,107,74,.25);color:#ffb3a1}
 .badge.y{background:rgba(242,199,92,.25);color:#ffe29a}
+.badge.b{background:rgba(120,170,255,.25);color:#bcd5ff}
 .badge.o{background:rgba(255,160,70,.25);color:#ffcf9a}
 
 /* ----- الهيدر والتنقل ----- */
@@ -94,7 +95,7 @@ main{max-width:1440px;margin:0 auto;padding:10px 20px 40px}
 .card h3{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
 
 /* ----- بطاقات الأرقام ----- */
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
 .stat{padding:18px 20px;position:relative;overflow:hidden}
 .stat .k{font-size:13.5px;color:var(--mut);display:flex;align-items:center;gap:6px}
 .stat .v{font-size:30px;font-weight:800;margin:4px 0 2px;letter-spacing:-.5px}
@@ -248,3 +249,8 @@ main{max-width:1440px;margin:0 auto;padding:10px 20px 40px}
   .pgrid{grid-template-columns:repeat(2,1fr)}
   .tools #lockchip span{display:none}
 }
+
+.wchips{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}
+.wchips .chip{padding:3px 11px;font-size:12.5px}
+.wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.cl .qty{margin-top:2px}

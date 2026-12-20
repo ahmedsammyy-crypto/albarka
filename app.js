@@ -29,6 +29,9 @@ const ft = ts => { const d = new Date(ts); let h = d.getHours(); const m = h >= 
 const AR_DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const abs = p => new URL(p, location.href).href;
 const retTotal = v => (v.returns || []).reduce((a, r) => a + r.value, 0);
+const qLabel = (q, u) => { q = Math.round((+q || 0) * 1000) / 1000; return (u === 'كجم' && q < 1) ? `${fmt(q * 1000)} جم` : `${fmt(q)} ${u || ''}`.trim(); };
+const isKg = p => !!p && p.unit === 'كجم';
+const payName = v => v.due > 0.001 ? (v.paid > 0 ? `جزئي (المدفوع ${(v.payType || 'cash') === 'electronic' ? 'إلكترونياً' : 'نقداً'})` : 'أجل') : ((v.payType || 'cash') === 'electronic' ? 'دفع إلكتروني' : 'نقدي');
 
 function rangeFn(r) {
   const now = new Date(), t = dkey(now);
@@ -196,7 +199,7 @@ function printHTML(html) {
 }
 function invA4(v) {
   const c = cfg(), ret = retTotal(v);
-  const rows = v.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td>${fmt(it.qty)} ${esc(it.unit || '')}</td><td>${fmt(it.price)}</td><td>${fmt(it.qty * it.price)}</td></tr>`).join('');
+  const rows = v.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td>${esc(qLabel(it.qty, it.unit))}</td><td>${fmt(it.price)}${it.unit === 'كجم' ? ' /كجم' : ''}</td><td>${fmt(it.qty * it.price)}</td></tr>`).join('');
   const rrows = (v.returns || []).map(r => `<tr><td colspan="4">مرتجع بتاريخ ${fd(r.ts)}</td><td>- ${fmt(r.value)}</td></tr>`).join('');
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة ${v.no}</title><style>
 @page{size:A4;margin:12mm}*{box-sizing:border-box}
@@ -213,7 +216,7 @@ tr:nth-child(even) td{background:#f7faf8}
 .ft{margin-top:30px;text-align:center;color:#555;border-top:1px dashed #aaa;padding-top:10px}
 </style></head><body>
 <div class="hd"><img src="${abs('logo.png')}"><div><h1>${esc(c.shop)}</h1><p>${esc(c.sub)}</p><p>${esc(c.phone)} ${c.phone && c.addr ? ' | ' : ''} ${esc(c.addr)}</p></div></div>
-<div class="meta"><div><b>رقم الفاتورة</b>#${v.no}</div><div><b>التاريخ</b>${fd(v.ts)} - ${ft(v.ts)}</div><div><b>العميل</b>${esc(v.custName || 'عميل نقدي')}</div></div>
+<div class="meta"><div><b>رقم الفاتورة</b>#${v.no}</div><div><b>التاريخ</b>${fd(v.ts)} - ${ft(v.ts)}</div><div><b>العميل</b>${esc(v.custName || 'عميل نقدي')}</div><div><b>طريقة الدفع</b>${esc(payName(v))}</div></div>
 <table><thead><tr><th>#</th><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>${rows}${rrows}</tbody></table>
 <div class="tot">
 <div><span>المجموع</span><span>${money(v.subtotal)}</span></div>
@@ -227,7 +230,7 @@ ${v.due > 0 ? `<div><span>المتبقي (أجل)</span><span>${money(v.due)}</s
 }
 function invThermal(v) {
   const c = cfg(), ret = retTotal(v), w = c.thermal === '58' ? '48mm' : '72mm', ps = c.thermal === '58' ? '58mm' : '80mm';
-  const rows = v.items.map(it => `<div class="it"><b>${esc(it.name)}</b><div class="r"><span>${fmt(it.qty)} ${esc(it.unit || '')} × ${fmt(it.price)}</span><span>${fmt(it.qty * it.price)}</span></div></div>`).join('');
+  const rows = v.items.map(it => `<div class="it"><b>${esc(it.name)}</b><div class="r"><span>${esc(qLabel(it.qty, it.unit))} × ${fmt(it.price)}${it.unit === 'كجم' ? '/كجم' : ''}</span><span>${fmt(it.qty * it.price)}</span></div></div>`).join('');
   return `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>فاتورة ${v.no}</title><style>
 @page{size:${ps} auto;margin:0}*{box-sizing:border-box}
 body{margin:0 auto;width:${w};padding:3mm 0 10mm;font-family:Tahoma,Arial,sans-serif;font-size:12px;color:#000;line-height:1.35}
@@ -238,7 +241,7 @@ h1{font-size:18px;margin:2px 0}hr{border:0;border-top:1px dashed #000;margin:6px
 </style></head><body>
 <div class="c"><img src="${abs('icon-192.png')}"><h1>${esc(c.shop)}</h1><div>${esc(c.sub)}</div>${c.phone ? `<div>${esc(c.phone)}</div>` : ''}${c.addr ? `<div>${esc(c.addr)}</div>` : ''}</div>
 <hr><div class="r"><span>فاتورة #${v.no}</span><span>${fd(v.ts)} ${ft(v.ts)}</span></div>
-${v.custName ? `<div>العميل: ${esc(v.custName)}</div>` : ''}<hr>${rows}<hr>
+${v.custName ? `<div>العميل: ${esc(v.custName)}</div>` : ''}<div>الدفع: ${esc(payName(v))}</div><hr>${rows}<hr>
 <div class="r"><span>المجموع</span><span>${fmt(v.subtotal)}</span></div>
 ${v.discount > 0 ? `<div class="r"><span>الخصم</span><span>- ${fmt(v.discount)}</span></div>` : ''}
 ${ret > 0 ? `<div class="r"><span>المرتجع</span><span>- ${fmt(ret)}</span></div>` : ''}
@@ -269,7 +272,7 @@ th{background:#1b5e3b;color:#fff;padding:8px;text-align:right}td{padding:8px;bor
 /* ---------- الحالة ---------- */
 let page = 'shop', dashR = 'today', exR = 'month', invR = 'today';
 let stQ = '', stCat = 'الكل', stLow = false, invQ = '', crQ = '';
-let cart = [], posQ = '', posCat = 'الكل', posCust = '', posDisc = '', posMethod = 'cash', posPaid = '';
+let cart = [], posQ = '', posCat = 'الكل', posCust = '', posDisc = '', posMethod = 'cash', posPaid = '', posPartPay = 'cash';
 const NAV = [['shop', 'المحل', 'store'], ['pos', 'الكاشير', 'pos'], ['stock', 'المخزن', 'box'], ['exp', 'المصاريف', 'wallet'], ['credit', 'الأجل', 'users'], ['inv', 'الفواتير', 'receipt']];
 const EXP_CATS = ['إيجار', 'كهرباء ومياه', 'مرتبات', 'نقل ومواصلات', 'مشتريات بضاعة', 'صيانة', 'تغليف وأكياس', 'أخرى'];
 const UNITS = ['كجم', 'قطعة', 'عبوة', 'برطمان', 'لتر', 'علبة', 'كيس'];
@@ -278,15 +281,25 @@ const custOf = id => S.customers.find(c => c.id === id);
 
 /* ---------- المقاييس ---------- */
 function metrics(rf) {
-  let gross = 0, ret = 0, cogs = 0, paid = 0, cashRef = 0, n = 0;
+  let gross = 0, ret = 0, cogs = 0, paidC = 0, paidE = 0, refC = 0, refE = 0, n = 0;
   S.sales.forEach(v => {
-    if (rf(v.date)) { n++; gross += v.total; paid += v.paid; v.items.forEach(it => { cogs += (it.cost || 0) * it.qty; }); }
-    (v.returns || []).forEach(r => { if (rf(r.date)) { ret += r.value; cashRef += r.cashRefund || 0; cogs -= r.cost || 0; } });
+    if (rf(v.date)) {
+      n++; gross += v.total;
+      if ((v.payType || 'cash') === 'electronic') paidE += v.paid; else paidC += v.paid;
+      v.items.forEach(it => { cogs += (it.cost || 0) * it.qty; });
+    }
+    (v.returns || []).forEach(r => {
+      if (rf(r.date)) {
+        ret += r.value; cogs -= r.cost || 0;
+        if ((r.refundType || 'cash') === 'electronic') refE += r.cashRefund || 0; else refC += r.cashRefund || 0;
+      }
+    });
   });
   const exp = S.expenses.filter(e => rf(e.date)).reduce((a, e) => a + e.amount, 0);
-  const pay = S.payments.filter(p => rf(p.date)).reduce((a, p) => a + p.amount, 0);
+  const payC = S.payments.filter(p => rf(p.date) && p.type !== 'electronic').reduce((a, p) => a + p.amount, 0);
+  const payE = S.payments.filter(p => rf(p.date) && p.type === 'electronic').reduce((a, p) => a + p.amount, 0);
   const net = gross - ret, gp = net - cogs;
-  return { n, gross, ret, net, cogs, gp, exp, profit: gp - exp, cash: paid + pay - cashRef - exp, pay };
+  return { n, gross, ret, net, cogs, gp, exp, profit: gp - exp, cash: paidC + payC - refC - exp, elec: paidE + payE - refE, pay: payC + payE };
 }
 
 /* ---------- الصفحات ---------- */
@@ -307,9 +320,11 @@ function pgShop() {
     <div class="glass stat hl"><div class="k">${ic('chart')} صافي المبيعات</div><div class="v">${fmt(m.net)}<small>ج.م</small></div><div class="s">${m.n} فاتورة${m.ret ? ' • مرتجع ' + fmt(m.ret) : ''}</div></div>
     <div class="glass stat"><div class="k">${ic('up')} صافي الربح</div><div class="v" style="color:${m.profit < 0 ? 'var(--red)' : 'var(--ac)'}">${fmt(m.profit)}<small>ج.م</small></div><div class="s">مجمل الربح ${fmt(m.gp)} − مصاريف</div></div>
     <div class="glass stat"><div class="k">${ic('wallet')} المصاريف</div><div class="v">${fmt(m.exp)}<small>ج.م</small></div><div class="s">خلال الفترة</div></div>
-    <div class="glass stat"><div class="k">${ic('cash')} النقدية بالدرج</div><div class="v">${fmt(m.cash)}<small>ج.م</small></div><div class="s">مبيعات نقدية + تسديدات − مصاريف</div></div>
+    <div class="glass stat"><div class="k">${ic('cash')} النقدية بالدرج</div><div class="v">${fmt(m.cash)}<small>ج.م</small></div><div class="s">مبيعات نقدية + تسديدات نقدية − مصاريف</div></div>
+    <div class="glass stat"><div class="k">${ic('cash')} الدفع الإلكتروني</div><div class="v">${fmt(m.elec)}<small>ج.م</small></div><div class="s">محافظ وإنستا باي (منفصل عن الدرج)</div></div>
     <div class="glass stat warn"><div class="k">${ic('users')} مستحقات الأجل</div><div class="v">${fmt(debts)}<small>ج.م</small></div><div class="s">${S.customers.filter(c => c.balance > 0).length} عميل عليهم رصيد</div></div>
     <div class="glass stat"><div class="k">${ic('box')} قيمة المخزون</div><div class="v">${fmt(sv)}<small>ج.م</small></div><div class="s">${S.products.length} صنف بسعر التكلفة</div></div>
+    <div class="glass stat"><div class="k">${ic('receipt')} متوسط الفاتورة</div><div class="v">${fmt(m.n ? m.net / m.n : 0)}<small>ج.م</small></div><div class="s">${m.n} فاتورة</div></div>
   </div>
   <div class="grid2">
     <div class="glass card"><h3>${ic('chart')} مبيعات آخر 7 أيام</h3>
@@ -340,8 +355,8 @@ function pgPos() {
       <div class="cfoot">
         <div class="row2"><select id="posCust" class="in" data-in="posCust"></select><button class="btn sm" data-act="newCust" title="عميل جديد">${ic('plus')}</button></div>
         <div class="row2"><label>خصم</label><input id="posDisc" class="in" data-in="posDisc" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
-        <div class="seg" id="posMethod"><button data-act="method" data-v="cash">نقدي</button><button data-act="method" data-v="partial">جزئي</button><button data-act="method" data-v="credit">أجل</button></div>
-        <div id="paidRow" class="row2" hidden><label>المدفوع</label><input id="posPaid" class="in" data-in="posPaid" type="number" min="0" step="any" inputmode="decimal" placeholder="0"></div>
+        <div class="seg" id="posMethod"><button data-act="method" data-v="cash">نقدي</button><button data-act="method" data-v="electronic">إلكتروني</button><button data-act="method" data-v="partial">جزئي</button><button data-act="method" data-v="credit">أجل</button></div>
+        <div id="paidRow" class="row2" hidden><label>المدفوع</label><input id="posPaid" class="in" data-in="posPaid" type="number" min="0" step="any" inputmode="decimal" placeholder="0"><select id="posPartPay" class="in" data-in="posPartPay" style="width:112px"><option value="cash">نقداً</option><option value="electronic">إلكتروني</option></select></div>
         <div class="sum"><div><span>المجموع</span><span id="tSub"></span></div><div><span>الخصم</span><span id="tDisc"></span></div><div id="tDueRow"><span>المتبقي (أجل)</span><span id="tDue"></span></div><div class="tot"><span>الإجمالي</span><span id="tTotal"></span></div></div>
         <button id="finBtn" class="btn pri big" data-act="finish">${ic('check')} إتمام البيع</button>
       </div>
@@ -365,22 +380,23 @@ function posRefresh() {
   if (!custOf(posCust)) posCust = '';
   sel.value = posCust;
   $$('#posMethod button').forEach(b => b.classList.toggle('on', b.dataset.v === posMethod));
-  $('#paidRow').hidden = posMethod !== 'partial';
+  $('#paidRow').hidden = posMethod !== 'partial'; $('#posPartPay').value = posPartPay;
   posTotals();
 }
 function drawCart() {
   const box = $('#clines'); if (!box) return;
   box.innerHTML = cart.length ? cart.map(c => {
-    const p = prodOf(c.pid);
+    const p = prodOf(c.pid), kg = isKg(p);
     return `<div class="cl"><div class="nm">${esc(p.name)}</div><div class="lt" id="lt_${c.pid}">${fmt(p.price * c.qty)}</div>
-      <div class="pu">${fmt(p.price)} ج.م / ${esc(p.unit || '')}</div>
-      <div class="qty"><button data-act="cDec" data-id="${c.pid}">${ic('minus')}</button><input class="in" type="number" step="any" min="0" inputmode="decimal" value="${c.qty}" data-in="cQty" data-id="${c.pid}"><button data-act="cInc" data-id="${c.pid}">${ic('plus')}</button><button data-act="cDel" data-id="${c.pid}" style="color:#ffb3a1">${ic('x')}</button></div></div>`;
+      <div class="pu" style="grid-column:1/-1">${fmt(p.price)} ج.م / ${esc(p.unit || '')} • <b id="ql_${c.pid}">${esc(qLabel(c.qty, p.unit))}</b></div>
+      ${kg ? `<div class="wchips" style="grid-column:1/-1">${[[0.1, '100 جم'], [0.25, 'ربع'], [0.5, 'نص'], [0.75, '3/4'], [1, '1 كجم']].map(w => `<button class="chip ${Math.abs(c.qty - w[0]) < 1e-9 ? 'on' : ''}" data-act="cSet" data-id="${c.pid}" data-v="${w[0]}">${w[1]}</button>`).join('')}</div>` : ''}
+      <div class="qty" style="grid-column:1/-1"><button data-act="cDec" data-id="${c.pid}">${ic('minus')}</button><input class="in" type="number" step="any" min="0" inputmode="decimal" value="${c.qty}" data-in="cQty" data-id="${c.pid}"><button data-act="cInc" data-id="${c.pid}">${ic('plus')}</button><button data-act="cDel" data-id="${c.pid}" style="color:#ffb3a1">${ic('x')}</button></div></div>`;
   }).join('') : '<div class="empty">السلة فاضية<br><small>اضغط على أي منتج لإضافته</small></div>';
 }
 function cartSub() { return cart.reduce((a, c) => { const p = prodOf(c.pid); return a + (p ? p.price * c.qty : 0); }, 0); }
 function posCalc() {
   const sub = cartSub(), disc = Math.min(Math.max(0, num(posDisc)), sub), total = sub - disc;
-  const paid = posMethod === 'cash' ? total : posMethod === 'credit' ? 0 : Math.min(Math.max(0, num(posPaid)), total);
+  const paid = (posMethod === 'cash' || posMethod === 'electronic') ? total : posMethod === 'credit' ? 0 : Math.min(Math.max(0, num(posPaid)), total);
   return { sub, disc, total, paid, due: total - paid };
 }
 function posTotals() {
@@ -393,12 +409,27 @@ function posTotals() {
   $('#cn').textContent = n; $('#cbN').textContent = `السلة (${n})`; $('#cbT').textContent = money(t.total);
   $('#finBtn').disabled = !cart.length;
 }
-function cartAdd(pid) {
+function cartAdd(pid, q) {
+  q = q == null ? 1 : q;
   const p = prodOf(pid); if (!p) return;
-  const l = cart.find(c => c.pid === pid);
-  if (l) { if (l.qty + 1 > (p.stock || 0)) { toast(`المتاح من ${p.name}: ${fmt(p.stock)} ${p.unit || ''} فقط`, 'err'); return; } l.qty += 1; }
-  else { if ((p.stock || 0) <= 0) { toast('الصنف نفد من المخزون', 'err'); return; } cart.push({ pid, qty: 1 }); }
+  const l = cart.find(c => c.pid === pid), nq = Math.round(((l ? l.qty : 0) + q) * 1000) / 1000;
+  if (q > 0 && (p.stock || 0) <= 0) { toast('الصنف نفد من المخزون', 'err'); return; }
+  if (nq > (p.stock || 0) + 1e-9) { toast(`المتاح من ${p.name}: ${qLabel(p.stock, p.unit)} فقط`, 'err'); return; }
+  if (nq <= 0) cart = cart.filter(c => c !== l);
+  else if (l) l.qty = nq; else cart.push({ pid, qty: nq });
   drawCart(); posTotals();
+}
+function weighModal(p) {
+  const opts = [[0.1, '100 جم'], [0.25, 'ربع كيلو'], [0.5, 'نص كيلو'], [0.75, '3/4 كيلو'], [1, '1 كيلو'], [2, '2 كيلو']];
+  const m = modal(`<h3>${ic('box')} ${esc(p.name)}</h3>
+    <p class="muted" style="margin-top:-6px">سعر الكيلو: <b>${money(p.price)}</b> • المتاح: ${esc(qLabel(p.stock, 'كجم'))}</p>
+    <div class="wgrid">${opts.map(o => `<button class="btn" data-q="${o[0]}" ${o[0] > (p.stock || 0) + 1e-9 ? 'disabled' : ''} style="flex-direction:column;gap:0;padding:12px"><span>${o[1]}</span><small class="muted">${fmt(p.price * o[0])} ج.م</small></button>`).join('')}</div>
+    <div class="row2" style="margin-top:12px"><input id="w_g" class="in" type="number" min="0" step="any" inputmode="decimal" placeholder="كمية مخصصة بالجرام (مثلاً 350)"><button class="btn pri" id="w_add">${ic('plus')} إضافة</button></div>
+    <div class="mfoot"><button class="btn" data-act="mclose">إلغاء</button></div>`, { w: 440 });
+  $$('[data-q]', m).forEach(b => { b.onclick = () => { cartAdd(p.id, +b.dataset.q); m.close(); }; });
+  const add = () => { const g = num($('#w_g', m).value); if (!(g > 0)) return toast('اكتب الجرامات', 'err'); cartAdd(p.id, g / 1000); m.close(); };
+  $('#w_add', m).onclick = add;
+  $('#w_g', m).addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
 }
 function posFinish() {
   if (!cart.length) return;
@@ -411,7 +442,8 @@ function posFinish() {
     id: uid(), no, ts: Date.now(), date: dkey(),
     items: cart.map(c => { const p = prodOf(c.pid); return { pid: p.id, name: p.name, unit: p.unit || '', price: p.price, cost: p.cost || 0, qty: c.qty }; }),
     subtotal: t.sub, discount: t.disc, total: t.total, paid: t.paid, due: t.due,
-    method: t.due > 0.001 ? (t.paid > 0 ? 'partial' : 'credit') : 'cash',
+    payType: posMethod === 'electronic' ? 'electronic' : posMethod === 'partial' ? posPartPay : 'cash',
+    method: t.due > 0.001 ? (t.paid > 0 ? 'partial' : 'credit') : (posMethod === 'electronic' ? 'electronic' : 'cash'),
     custId: cu ? cu.id : '', custName: cu ? cu.name : '', returns: []
   };
   const ops = [{ op: 'set', col: 'sales', id: inv.id, data: inv }, { op: 'merge', col: 'meta', id: 'settings', data: { lastNo: no } }];
@@ -457,6 +489,7 @@ function productForm(p) {
     <div><label class="lb">الكمية بالمخزن</label><input id="f_stock" class="in" type="number" step="any" inputmode="decimal" value="${p.stock}"></div>
     <div><label class="lb">حد التنبيه (ينبهك لو الكمية وصلت له)</label><input id="f_min" class="in" type="number" step="any" min="0" inputmode="decimal" value="${p.min || 0}"></div>
     <div class="full"><label class="lb">باركود (اختياري)</label><input id="f_bar" class="in" value="${esc(p.barcode || '')}"></div>
+    <div class="full muted" style="font-size:13px">للمنتجات اللي بتتباع بالجرام (زي العسل والطحينة): اختار الوحدة <b>كجم</b> واكتب سعر الكيلو. في الكاشير هتختار 100 جم أو ربع أو نص كيلو أو أي جرامات.</div>
   </div>
   <div class="mfoot"><button class="btn" data-act="mclose">إلغاء</button><button class="btn pri" id="f_save">${ic('check')} حفظ</button></div>`, { w: 620 });
   $('#f_save', m).onclick = () => {
@@ -523,13 +556,14 @@ function payForm(cu) {
   const m = modal(`<h3>${ic('cash')} تسديد من ${esc(cu.name)}</h3>
     <p class="muted" style="margin-top:-6px">الرصيد المستحق: <b>${money(cu.balance || 0)}</b></p>
     <div class="form"><div><label class="lb">المبلغ</label><input id="p_amt" class="in" type="number" step="any" min="0" inputmode="decimal" value="${cu.balance > 0 ? cu.balance : ''}"></div>
-    <div><label class="lb">ملاحظة</label><input id="p_note" class="in"></div></div>
+    <div><label class="lb">طريقة الدفع</label><select id="p_type" class="in"><option value="cash">نقداً</option><option value="electronic">إلكتروني</option></select></div>
+    <div class="full"><label class="lb">ملاحظة</label><input id="p_note" class="in"></div></div>
     <div class="mfoot"><button class="btn" data-act="mclose">إلغاء</button><button class="btn pri" id="p_save">${ic('check')} تأكيد التسديد</button></div>`, { w: 460 });
   $('#p_save', m).onclick = () => {
     const a = num($('#p_amt', m).value);
     if (!(a > 0)) return toast('اكتب المبلغ', 'err');
     if (a > (cu.balance || 0) + 0.001) return toast('المبلغ أكبر من الرصيد المستحق', 'err');
-    commit([{ op: 'set', col: 'payments', id: uid(), data: { custId: cu.id, custName: cu.name, amount: a, ts: Date.now(), date: dkey(), note: $('#p_note', m).value.trim() } },
+    commit([{ op: 'set', col: 'payments', id: uid(), data: { custId: cu.id, custName: cu.name, amount: a, ts: Date.now(), date: dkey(), note: $('#p_note', m).value.trim(), type: $('#p_type', m).value } },
       { op: 'inc', col: 'customers', id: cu.id, field: 'balance', by: -a }]);
     m.close(); toast('تم تسجيل الدفعة');
   };
@@ -561,7 +595,7 @@ function statusBadge(v) {
   if (r >= v.total - 0.01 && r > 0) return '<span class="badge r">مرتجع كلي</span>';
   if (r > 0) return '<span class="badge y">مرتجع جزئي</span>';
   if (v.due > 0.001) return '<span class="badge o">أجل</span>';
-  return '<span class="badge g">مدفوعة</span>';
+  return (v.payType || 'cash') === 'electronic' ? '<span class="badge b">إلكتروني</span>' : '<span class="badge g">مدفوعة</span>';
 }
 function pgInv() {
   const rf = rangeFn(invR), q = invQ.trim().toLowerCase();
@@ -583,12 +617,13 @@ function showInvoice(v, fresh) {
     ${fresh ? `<div class="ok">${ic('check')}</div><h3 style="justify-content:center">تم البيع بنجاح</h3>` : `<h3>${ic('receipt')} فاتورة #${v.no} ${statusBadge(v)}</h3>`}
     <div class="muted" style="margin-bottom:8px">${fd(v.ts)} • ${ft(v.ts)} • ${esc(v.custName || 'عميل نقدي')}${fresh ? ' • فاتورة #' + v.no : ''}</div>
     <div class="tw"><table class="tbl" style="min-width:0"><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>
-    ${v.items.map(it => `<tr><td>${esc(it.name)}</td><td class="num">${fmt(it.qty)} ${esc(it.unit || '')}</td><td class="num">${fmt(it.price)}</td><td class="num">${fmt(it.qty * it.price)}</td></tr>`).join('')}</tbody></table></div>
+    ${v.items.map(it => `<tr><td>${esc(it.name)}</td><td class="num">${esc(qLabel(it.qty, it.unit))}</td><td class="num">${fmt(it.price)}</td><td class="num">${fmt(it.qty * it.price)}</td></tr>`).join('')}</tbody></table></div>
     <div style="margin-top:10px"><div class="kv"><span class="muted">المجموع</span><span>${money(v.subtotal)}</span></div>
     ${v.discount > 0 ? `<div class="kv"><span class="muted">الخصم</span><span>- ${money(v.discount)}</span></div>` : ''}
     ${ret > 0 ? `<div class="kv"><span class="muted">المرتجع</span><span style="color:var(--red)">- ${money(ret)}</span></div>` : ''}
     <div class="kv t"><span>الإجمالي</span><span>${money(v.total - ret)}</span></div>
     <div class="kv"><span class="muted">المدفوع</span><span>${money(v.paid)}</span></div>
+    <div class="kv"><span class="muted">طريقة الدفع</span><span>${esc(payName(v))}</span></div>
     ${v.due > 0.001 ? `<div class="kv"><span class="muted">المتبقي (أجل)</span><span style="color:var(--gold)">${money(v.due)}</span></div>` : ''}</div>
     ${(v.returns || []).length ? `<div class="muted" style="margin-top:10px">المرتجعات:</div>${v.returns.map(r => `<div class="kv"><span>${fd(r.ts)} ${ft(r.ts)}</span><span style="color:var(--red)">- ${money(r.value)}</span></div>`).join('')}` : ''}
     <div class="mfoot">
@@ -609,7 +644,7 @@ function returnForm(id) {
   const m = modal(`<h3>${ic('undo')} مرتجع فاتورة #${v.no}</h3>
     <p class="muted" style="margin-top:-6px">اكتب الكمية المرتجعة من كل صنف. الكمية بترجع للمخزن تلقائياً.</p>
     <div class="tw"><table class="tbl" style="min-width:0"><thead><tr><th>الصنف</th><th>المتاح للإرجاع</th><th>كمية المرتجع</th></tr></thead><tbody>
-    ${v.items.map((it, i) => { const rem = Math.round((it.qty - done(i)) * 1000) / 1000; return `<tr><td>${esc(it.name)}<br><small class="muted">${fmt(it.price)} ج.م</small></td><td class="num">${fmt(rem)} ${esc(it.unit || '')}</td><td><input class="in ri" type="number" step="any" min="0" max="${rem}" data-i="${i}" data-rem="${rem}" placeholder="0" style="width:90px" ${rem <= 0 ? 'disabled' : ''}></td></tr>`; }).join('')}</tbody></table></div>
+    ${v.items.map((it, i) => { const rem = Math.round((it.qty - done(i)) * 1000) / 1000; return `<tr><td>${esc(it.name)}<br><small class="muted">${fmt(it.price)} ج.م</small></td><td class="num">${esc(qLabel(rem, it.unit))}</td><td><input class="in ri" type="number" step="any" min="0" max="${rem}" data-i="${i}" data-rem="${rem}" placeholder="0" style="width:90px" ${rem <= 0 ? 'disabled' : ''}></td></tr>`; }).join('')}</tbody></table></div>
     <div class="kv t"><span>قيمة المرتجع</span><span id="rv_tot">0</span></div>
     <div class="mfoot"><button class="btn sm" id="rv_all">إرجاع الكل</button><span class="sp"></span><button class="btn" data-act="mclose">إلغاء</button><button class="btn dan" id="rv_ok">${ic('undo')} تأكيد المرتجع</button></div>`, { w: 560 });
   const calc = () => { let val = 0; $$('.ri', m).forEach(inp => { val += num(inp.value) * v.items[+inp.dataset.i].price * ratio; }); $('#rv_tot', m).textContent = money(val); return val; };
@@ -627,7 +662,7 @@ function returnForm(id) {
     const value = items.reduce((a, x) => a + x.value, 0), cost = items.reduce((a, x) => a + x.cost, 0);
     const cu = custOf(v.custId), dueLeft = v.due - (v.returns || []).reduce((a, r) => a + (r.debtCut || 0), 0);
     const debtCut = Math.max(0, Math.min(value, dueLeft, cu ? Math.max(0, cu.balance || 0) : 0));
-    const r = { id: uid(), ts: Date.now(), date: dkey(), items, value, cost, debtCut, cashRefund: value - debtCut };
+    const r = { id: uid(), ts: Date.now(), date: dkey(), items, value, cost, debtCut, cashRefund: value - debtCut, refundType: v.payType || 'cash' };
     const ops = [{ op: 'merge', col: 'sales', id: v.id, data: { returns: [...(v.returns || []), r] } }];
     items.forEach(x => { if (prodOf(x.pid)) ops.push({ op: 'inc', col: 'products', id: x.pid, field: 'stock', by: x.qty }); });
     if (debtCut > 0 && cu) ops.push({ op: 'inc', col: 'customers', id: cu.id, field: 'balance', by: -debtCut });
@@ -690,9 +725,10 @@ const ACT = {
   method: el => { posMethod = el.dataset.v; posRefresh(); },
   cartToggle: () => $('#cart').classList.toggle('open'),
   cartClear: () => { cart = []; drawCart(); posTotals(); },
-  cAdd: el => cartAdd(el.dataset.id),
-  cInc: el => cartAdd(el.dataset.id),
-  cDec: el => { const l = cart.find(c => c.pid === el.dataset.id); if (!l) return; l.qty = Math.round((l.qty - 1) * 1000) / 1000; if (l.qty <= 0) cart = cart.filter(c => c !== l); drawCart(); posTotals(); },
+  cAdd: el => { const p = prodOf(el.dataset.id); if (isKg(p) && (p.stock || 0) > 0) weighModal(p); else cartAdd(el.dataset.id); },
+  cInc: el => cartAdd(el.dataset.id, isKg(prodOf(el.dataset.id)) ? 0.25 : 1),
+  cDec: el => cartAdd(el.dataset.id, -(isKg(prodOf(el.dataset.id)) ? 0.25 : 1)),
+  cSet: el => { const l = cart.find(c => c.pid === el.dataset.id); if (!l) return; l.qty = 0; cartAdd(el.dataset.id, +el.dataset.v); },
   cDel: el => { cart = cart.filter(c => c.pid !== el.dataset.id); drawCart(); posTotals(); },
   finish: posFinish,
   newCust: custForm,
@@ -756,11 +792,12 @@ const IN = {
   posCust: el => { posCust = el.value; },
   posDisc: el => { posDisc = el.value; posTotals(); },
   posPaid: el => { posPaid = el.value; posTotals(); },
+  posPartPay: el => { posPartPay = el.value; },
   cQty: el => {
     const l = cart.find(c => c.pid === el.dataset.id), p = l && prodOf(l.pid); if (!l || !p) return;
     let q = num(el.value); if (!(q > 0)) return;
     if (q > (p.stock || 0)) { q = p.stock || 0; el.value = q; toast(`المتاح من ${p.name}: ${fmt(q)} فقط`, 'err'); }
-    l.qty = q; const lt = $('#lt_' + l.pid); if (lt) lt.textContent = fmt(p.price * q); posTotals();
+    l.qty = q; const lt = $('#lt_' + l.pid); if (lt) lt.textContent = fmt(p.price * q); const ql = $('#ql_' + l.pid); if (ql) ql.textContent = qLabel(q, p.unit); posTotals();
   },
   stQ: el => { stQ = el.value; render(true); }, invQ: el => { invQ = el.value; render(true); }, crQ: el => { crQ = el.value; render(true); }
 };
@@ -769,7 +806,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'posQ') {
     const q = posQ.trim().toLowerCase(); if (!q) return;
     const hit = S.products.find(p => (p.barcode || '') === q) || (S.products.filter(p => p.name.toLowerCase().includes(q)).length === 1 ? S.products.find(p => p.name.toLowerCase().includes(q)) : null);
-    if (hit) { cartAdd(hit.id); posQ = ''; e.target.value = ''; posRefresh(); }
+    if (hit) { if (isKg(hit)) weighModal(hit); else cartAdd(hit.id); posQ = ''; e.target.value = ''; posRefresh(); }
   }
 });
 document.addEventListener('change', e => {

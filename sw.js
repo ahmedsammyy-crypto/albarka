@@ -1,5 +1,5 @@
 /* Service worker: يخلي الموقع يفتح حتى لو النت فاصل */
-const VER = 'albarakah-v1';
+const VER = 'albarakah-v2';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'firebase-config.js',
   'manifest.json', 'logo.png',
