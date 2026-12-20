@@ -11,7 +11,7 @@ const DEF = {
   shop: 'البركة', sub: 'زيتون وزيت زيتون', phone: '', addr: '',
   note: 'شكراً لتعاملكم معنا .. البركة في الرزق', thermal: '80', autoPrint: 'none'
 };
-const cfg = () => Object.assign({}, DEF, S.settings || {});
+const cfg = () => Object.assign({}, DEF, S.settings || {}, { shop: DEF.shop, sub: DEF.sub });
 
 /* ---------- أدوات عامة ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -644,8 +644,6 @@ function pgSet() {
   <div class="pghead"><h2>الإعدادات</h2></div>
   <div class="grid2b">
     <div class="glass card"><h3>${ic('store')} بيانات المحل والفاتورة</h3><div class="form">
-      <div><label class="lb">اسم المحل</label><input id="s_shop" class="in" value="${esc(c.shop)}"></div>
-      <div><label class="lb">الوصف</label><input id="s_sub" class="in" value="${esc(c.sub)}"></div>
       <div><label class="lb">رقم التليفون</label><input id="s_phone" class="in" value="${esc(c.phone)}" inputmode="tel"></div>
       <div><label class="lb">العنوان</label><input id="s_addr" class="in" value="${esc(c.addr)}"></div>
       <div class="full"><label class="lb">رسالة آخر الفاتورة</label><input id="s_note" class="in" value="${esc(c.note)}"></div>
@@ -738,7 +736,7 @@ const ACT = {
     commit([{ op: 'del', col: 'expenses', id: e.id }]); logAct(`حذف مصروف: ${e.cat} ${fmt(e.amount)} ج.م`); toast('تم الحذف');
   },
   saveSet: () => {
-    commit([{ op: 'merge', col: 'meta', id: 'settings', data: { shop: $('#s_shop').value.trim() || DEF.shop, sub: $('#s_sub').value.trim(), phone: $('#s_phone').value.trim(), addr: $('#s_addr').value.trim(), note: $('#s_note').value.trim(), thermal: $('#s_th').value, autoPrint: $('#s_ap').value } }]);
+    commit([{ op: 'merge', col: 'meta', id: 'settings', data: { phone: $('#s_phone').value.trim(), addr: $('#s_addr').value.trim(), note: $('#s_note').value.trim(), thermal: $('#s_th').value, autoPrint: $('#s_ap').value } }]);
     toast('تم حفظ الإعدادات');
   },
   expBackup: () => {
