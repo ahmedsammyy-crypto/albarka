@@ -7,12 +7,12 @@
    ============================================================ */
 window.APP_CONFIG = {
   firebase: {
-    apiKey: "PUT_API_KEY",
-    authDomain: "PUT_PROJECT_ID.firebaseapp.com",
-    projectId: "PUT_PROJECT_ID",
-    storageBucket: "PUT_PROJECT_ID.appspot.com",
-    messagingSenderId: "PUT_SENDER_ID",
-    appId: "PUT_APP_ID"
+    apiKey: "AIzaSyCii4B6MKfTHlEnR8z99KUY-vAlnauRNuQ",
+    authDomain: "albarka-616b6.firebaseapp.com",
+    projectId: "albarka-616b6",
+    storageBucket: "albarka-616b6.firebasestorage.app",
+    messagingSenderId: "834845801206",
+    appId: "1:834845801206:web:110ba2b36403e84dd14ad7"
   },
 
   // true  = الدخول بيتم عن طريق Firebase Authentication (الأكثر أماناً، موصى به)
